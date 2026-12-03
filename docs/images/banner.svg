@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="300" viewBox="0 0 1200 300" role="img" aria-label="Oxygen Not Included mods by Cormac The Hevonen">
+  <!-- Original artwork for this repository (MIT, like the code). Colours inspired by the game's UI palette;
+       no Klei art, logos or fonts are used. -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2b2f40"/>
+      <stop offset="1" stop-color="#1b1e29"/>
+    </linearGradient>
+    <linearGradient id="bar" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#874566"/>
+      <stop offset="1" stop-color="#5e2f49"/>
+    </linearGradient>
+    <linearGradient id="metal" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#6b7290"/>
+      <stop offset="0.5" stop-color="#9aa1bd"/>
+      <stop offset="1" stop-color="#6b7290"/>
+    </linearGradient>
+    <radialGradient id="bubble" cx="0.35" cy="0.35" r="0.65">
+      <stop offset="0" stop-color="#e8f6ff" stop-opacity="0.9"/>
+      <stop offset="0.6" stop-color="#8fd3ff" stop-opacity="0.35"/>
+      <stop offset="1" stop-color="#8fd3ff" stop-opacity="0.08"/>
+    </radialGradient>
+    <pattern id="tiles" width="40" height="40" patternUnits="userSpaceOnUse">
+      <rect width="40" height="40" fill="none" stroke="#353a4f" stroke-width="2"/>
+    </pattern>
+  </defs>
+
+  <rect width="1200" height="300" fill="url(#bg)"/>
+  <rect width="1200" height="300" fill="url(#tiles)" opacity="0.55"/>
+
+  <!-- bubbles -->
+  <g fill="url(#bubble)" stroke="#bfe8ff" stroke-opacity="0.5" stroke-width="1.5">
+    <circle cx="90" cy="230" r="14"/><circle cx="130" cy="180" r="9"/><circle cx="70" cy="130" r="6"/>
+    <circle cx="1040" cy="90" r="16"/><circle cx="1090" cy="150" r="10"/><circle cx="1130" cy="60" r="7"/>
+    <circle cx="980" cy="240" r="8"/><circle cx="1150" cy="230" r="12"/><circle cx="420" cy="40" r="5"/>
+  </g>
+
+  <!-- airlock door -->
+  <g transform="translate(200,50)">
+    <rect x="0" y="0" width="150" height="200" rx="10" fill="#3e4357" stroke="#151823" stroke-width="6"/>
+    <rect x="14" y="14" width="122" height="172" rx="6" fill="url(#metal)" stroke="#2b2f40" stroke-width="4"/>
+    <line x1="75" y1="16" x2="75" y2="184" stroke="#2b2f40" stroke-width="5"/>
+    <rect x="30" y="40" width="30" height="40" rx="4" fill="#8fd3ff" opacity="0.75"/>
+    <rect x="90" y="40" width="30" height="40" rx="4" fill="#8fd3ff" opacity="0.75"/>
+    <!-- status light: allowed -->
+    <circle cx="75" cy="-4" r="9" fill="#5fd068" stroke="#151823" stroke-width="3"/>
+    <!-- rule badge -->
+    <g transform="translate(108,130)">
+      <circle r="26" fill="#874566" stroke="#151823" stroke-width="4"/>
+      <path d="M-11 0 l7 8 l15 -17" fill="none" stroke="#ffffff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+  </g>
+
+  <!-- title card -->
+  <g transform="translate(400,70)">
+    <rect x="0" y="0" width="560" height="44" fill="url(#bar)"/>
+    <text x="18" y="31" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="24" font-weight="700"
+          letter-spacing="2" fill="#ffffff">OXYGEN NOT INCLUDED MODS</text>
+    <rect x="0" y="44" width="560" height="110" fill="#f2f3f7" opacity="0.96"/>
+    <text x="18" y="94" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="34" font-weight="700"
+          fill="#2b2f40">by Cormac The Hevonen</text>
+    <text x="18" y="132" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="18" fill="#5b6078">Free mods for the base game and all DLCs</text>
+  </g>
+
+  <text x="1188" y="290" text-anchor="end" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11"
+        fill="#6b7290">Fan-made. Not affiliated with Klei Entertainment.</text>
+</svg>

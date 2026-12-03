@@ -1,0 +1,93 @@
+using System;
+
+namespace DoorRulesCore
+{
+    public enum Decision { Unknown = -1, Deny = 0, Allow = 1 }
+
+    /// <summary>What the rules need to know about one Duplicant. Implemented by the game layer.</summary>
+    public interface IDupeFacts
+    {
+        /// <summary>Permanent attribute value. NaN = could not be computed; -infinity = no such attribute.</summary>
+        float Attribute(string id);
+        /// <summary>null = the Duplicant has no trait list.</summary>
+        bool? HasTrait(string id);
+        /// <summary>null = the Duplicant has no skill resume.</summary>
+        bool? HasMasteredSkill(string id);
+    }
+
+    /// <summary>One door's rule settings. Empty string = that rule is off.</summary>
+    public readonly struct RuleSet
+    {
+        public readonly string MinAttribute;
+        public readonly float MinValue;
+        public readonly string RequiredTrait;
+        public readonly string ForbiddenTrait;
+        public readonly string RequiredSkill;
+
+        public RuleSet(string minAttribute, float minValue, string requiredTrait, string forbiddenTrait, string requiredSkill)
+        {
+            MinAttribute = minAttribute ?? "";
+            MinValue = minValue;
+            RequiredTrait = requiredTrait ?? "";
+            ForbiddenTrait = forbiddenTrait ?? "";
+            RequiredSkill = requiredSkill ?? "";
+        }
+
+        public bool HasAnyRule =>
+            MinAttribute.Length > 0 || RequiredTrait.Length > 0 || ForbiddenTrait.Length > 0 || RequiredSkill.Length > 0;
+    }
+
+    /// <summary>
+    /// The access decision. Unknown means "leave this Duplicant's permission unchanged" (fail safe):
+    /// an error must never lock a Duplicant out or let one in.
+    /// </summary>
+    public static class AccessRules
+    {
+        public static Decision Decide(in RuleSet rules, int overrideMode, IDupeFacts dupe)
+        {
+            switch (OverrideMode.Normalize(overrideMode))
+            {
+                case OverrideMode.AlwaysAllow: return Decision.Allow;
+                case OverrideMode.AlwaysBlock: return Decision.Deny;
+            }
+            if (dupe == null) return Decision.Unknown;
+
+            if (rules.MinAttribute.Length > 0)
+            {
+                float v = dupe.Attribute(rules.MinAttribute);
+                if (float.IsNaN(v)) return Decision.Unknown;
+                if (v < rules.MinValue) return Decision.Deny;
+            }
+            if (rules.RequiredTrait.Length > 0 && dupe.HasTrait(rules.RequiredTrait) != true) return Decision.Deny;
+            if (rules.ForbiddenTrait.Length > 0 && dupe.HasTrait(rules.ForbiddenTrait) == true) return Decision.Deny;
+            if (rules.RequiredSkill.Length > 0 && dupe.HasMasteredSkill(rules.RequiredSkill) != true) return Decision.Deny;
+            return Decision.Allow;
+        }
+    }
+
+    /// <summary>
+    /// Pauses a door after repeated failing passes so a persistent error is not retried every second.
+    /// </summary>
+    public sealed class FaultTracker
+    {
+        public const int DefaultMaxFailedPasses = 5;
+        private readonly int maxFailedPasses;
+        public int FailedPasses { get; private set; }
+        public bool Faulted { get; private set; }
+
+        public FaultTracker(int maxFailedPasses = DefaultMaxFailedPasses) =>
+            this.maxFailedPasses = Math.Max(1, maxFailedPasses);
+
+        /// <summary>Records one evaluation pass. Returns true when this pass made the door faulted.</summary>
+        public bool RecordPass(int errors)
+        {
+            if (Faulted) return false;
+            if (errors <= 0) { FailedPasses = 0; return false; }
+            if (++FailedPasses < maxFailedPasses) return false;
+            Faulted = true;
+            return true;
+        }
+
+        public void Reset() { Faulted = false; FailedPasses = 0; }
+    }
+}

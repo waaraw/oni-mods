@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <!-- Pure logic, no game references. net48: the mod; net10.0: tests. -->
+    <TargetFrameworks>net48;net10.0</TargetFrameworks>
+    <AssemblyName>DoorRules.Core</AssemblyName>
+    <!-- Not "DoorRules.Core": a namespace named DoorRules would clash with the game-side DoorRules class. -->
+    <RootNamespace>DoorRulesCore</RootNamespace>
+    <LangVersion>9.0</LangVersion>
+  </PropertyGroup>
+</Project>

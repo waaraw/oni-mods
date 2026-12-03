@@ -1,0 +1,11 @@
+<Project>
+  <PropertyGroup>
+    <!-- Game's Managed folder. Resolution order: -p:ONIManaged, ONI_DIR env var, default Steam path. -->
+    <ONIManaged Condition="'$(ONIManaged)' == '' And '$(ONI_DIR)' != ''">$(ONI_DIR)\OxygenNotIncluded_Data\Managed</ONIManaged>
+    <ONIManaged Condition="'$(ONIManaged)' == ''">C:\Program Files (x86)\Steam\steamapps\common\OxygenNotIncluded\OxygenNotIncluded_Data\Managed</ONIManaged>
+  </PropertyGroup>
+  <!-- Lets net48 projects build without installing the .NET Framework developer pack. -->
+  <ItemGroup Condition="'$(TargetFramework)' == 'net48'">
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+  </ItemGroup>
+</Project>

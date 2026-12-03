@@ -1,0 +1,17 @@
+<Project>
+  <!-- Ships ONE dll: DoorRules.dll with PLib and DoorRules.Core merged in.
+       - PLib must never be shipped loose: another mod's loose, older PLib.dll would clash by
+         assembly name.
+       - Merging Core means a missing or stale DoorRules.Core.dll can never break loading.
+       Picked up by ILRepack.Lib.MSBuild.Task instead of its default merge. -->
+  <Target Name="ILRepacker" AfterTargets="Build" Condition="'$(Configuration)' == 'Release'">
+    <ItemGroup>
+      <InputAssemblies Include="$(TargetPath)" />
+      <InputAssemblies Include="$(TargetDir)DoorRules.Core.dll" />
+      <InputAssemblies Include="$(TargetDir)PLib.dll" />
+    </ItemGroup>
+    <ILRepack Parallel="true" Internalize="false" InputAssemblies="@(InputAssemblies)"
+              LibraryPath="$(ONIManaged);$(TargetDir)" TargetKind="Dll" OutputFile="$(TargetPath)" />
+    <Delete Files="$(TargetDir)PLib.dll;$(TargetDir)PLib.xml;$(TargetDir)DoorRules.Core.dll;$(TargetDir)DoorRules.Core.pdb" />
+  </Target>
+</Project>
