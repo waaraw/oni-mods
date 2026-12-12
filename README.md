@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/images/banner.svg" alt="Oxygen Not Included mods by Cormac The Hevonen" width="100%"></p>
+<p align="center"><img src="docs/images/banner.svg?v=2" alt="Oxygen Not Included mods by Cormac The Hevonen" width="100%"></p>
 
 # Oxygen Not Included mods
 
