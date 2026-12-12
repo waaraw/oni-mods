@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <!-- Pure logic, no game references. net48: the mod; net10.0: tests. -->
+    <TargetFrameworks>net48;net10.0</TargetFrameworks>
+    <AssemblyName>MovableWindows.Core</AssemblyName>
+    <!-- Not "MovableWindows.Core": a namespace named MovableWindows would clash with game-side class names. -->
+    <RootNamespace>MovableWindowsCore</RootNamespace>
+    <LangVersion>9.0</LangVersion>
+  </PropertyGroup>
+</Project>

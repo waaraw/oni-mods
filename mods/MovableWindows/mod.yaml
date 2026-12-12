@@ -1,0 +1,4 @@
+title: Movable Windows
+description: "Move Vitals, Consumables, Priorities and Schedule by their top bar, Alt + left-drag to change their height, Alt + right-drag to scale. Heights and scales can also be set in Options (Attributes window of the Attribute Info Screen mod too). Consumables shows all its columns. Every PC remembers its own layout. By Cormac The Hevonen. Uses PLib by Peter Han (MIT). https://github.com/waaraw"
+staticID: CormacTheHevonen.MovableWindows
+minimumSupportedBuild: 0
