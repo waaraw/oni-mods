@@ -2,7 +2,8 @@
 
 # Movable Windows
 
-Move, resize and scale the Vitals, Consumables, Priorities and Schedule windows.
+Move, resize and scale the Vitals, Consumables, Priorities and Schedule windows; set the height and scale of the
+Attributes window (Attribute Info Screen mod) too.
 
 - **Drag the top bar** to move a window. Windows stay on screen.
 - **Alt + left-drag** to change a window's height. The width stays the game's, so everything fits.
