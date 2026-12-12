@@ -31,8 +31,8 @@
   <!-- bubbles -->
   <g fill="url(#bubble)" stroke="#bfe8ff" stroke-opacity="0.5" stroke-width="1.5">
     <circle cx="90" cy="230" r="14"/><circle cx="130" cy="180" r="9"/><circle cx="70" cy="130" r="6"/>
-    <circle cx="1040" cy="90" r="16"/><circle cx="1090" cy="150" r="10"/><circle cx="1130" cy="60" r="7"/>
-    <circle cx="980" cy="240" r="8"/><circle cx="1150" cy="230" r="12"/><circle cx="420" cy="40" r="5"/>
+    <circle cx="1170" cy="40" r="9"/><circle cx="985" cy="262" r="8"/><circle cx="1165" cy="262" r="12"/>
+    <circle cx="420" cy="40" r="5"/><circle cx="380" cy="262" r="7"/>
   </g>
 
   <!-- airlock door -->
@@ -48,6 +48,31 @@
     <g transform="translate(108,130)">
       <circle r="26" fill="#874566" stroke="#151823" stroke-width="4"/>
       <path d="M-11 0 l7 8 l15 -17" fill="none" stroke="#ffffff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+  </g>
+
+  <!-- movable window: drag by the top bar, Alt + drag for height -->
+  <g transform="translate(995,62)">
+    <rect x="6" y="8" width="150" height="160" fill="#151823" opacity="0.45"/>
+    <rect x="0" y="0" width="150" height="160" fill="#f2f3f7" stroke="#151823" stroke-width="4"/>
+    <rect x="2" y="2" width="146" height="26" fill="url(#bar)"/>
+    <rect x="128" y="7" width="15" height="15" rx="2" fill="#5e2f49" stroke="#f2f3f7" stroke-width="1.5"/>
+    <path d="M131 10 l9 9 M140 10 l-9 9" stroke="#ffffff" stroke-width="2" stroke-linecap="round"/>
+    <g fill="#c9ccd9">
+      <rect x="12" y="40" width="22" height="18" rx="3"/><rect x="40" y="44" width="92" height="10" rx="3"/>
+      <rect x="12" y="66" width="22" height="18" rx="3"/><rect x="40" y="70" width="70" height="10" rx="3"/>
+      <rect x="12" y="92" width="22" height="18" rx="3"/><rect x="40" y="96" width="84" height="10" rx="3"/>
+      <rect x="12" y="118" width="22" height="18" rx="3"/><rect x="40" y="122" width="60" height="10" rx="3"/>
+    </g>
+    <!-- move: four-way arrow on the top bar -->
+    <g transform="translate(62,15)" fill="#ffffff">
+      <rect x="-14" y="-1.5" width="28" height="3"/><rect x="-1.5" y="-10" width="3" height="20"/>
+      <path d="M-19 0 l6 -5 v10 z M19 0 l-6 -5 v10 z M0 -12 l-4 5 h8 z M0 12 l-4 -5 h8 z"/>
+    </g>
+    <!-- height: double arrow below the window -->
+    <g transform="translate(75,186)" fill="#9aa1bd">
+      <rect x="-2" y="-12" width="4" height="24"/>
+      <path d="M0 -20 l-8 9 h16 z M0 20 l-8 -9 h16 z"/>
     </g>
   </g>
 
