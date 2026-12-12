@@ -11,11 +11,7 @@ using UnityEngine.UI;
 /// Priorities, Schedule) are touched; every other UI element keeps the game's behaviour.
 /// - Move: a left drag that starts in a window's top bar (top 32 px x UI scale), not on a button or other control
 ///   there, moves the window. No key needed; a plain click never moves it (5 px threshold).
-/// - Resize: the resize icon in the bottom-right corner of the window under the mouse (drawn on the mod's own top
-///   canvas, so the game's windows are not edited) sets width and height. Smaller than the contents = the contents
-///   keep their size and the window gets scrollbars (ScrollWrap).
-/// - Scale: while Alt is held, an invisible full-screen blocker on top of all UI takes the mouse (neither the
-///   game's UI nor world tools see the click); Alt + right-drag scales the window under the mouse.
+/// - Height and scale: only from Options (MovableWindowsConfig), never by the mouse. The width stays the game's.
 /// - Remembered layouts are put back whenever a window appears (KScreen patches) and checked round-robin, a few
 ///   per frame, so a window the game re-creates or re-positions gets the player's layout again.
 /// </summary>
@@ -23,11 +19,8 @@ public sealed class WindowMover : MonoBehaviour
 {
     public static WindowMover Instance { get; private set; }
 
-    private const int SortingOrder = 32000;   // above every game canvas
     private const int KeysPerFrame = 4;
     private const int MaxErrors = 20;
-    private const float EdgeWidth = 2f;
-    private static readonly Color Accent = new Color32(0xA5, 0x49, 0x7B, 0xFF);   // the game's pink accent
 
     private sealed class Tracked
     {
@@ -67,10 +60,7 @@ public sealed class WindowMover : MonoBehaviour
     private readonly List<string> extraKeys = new List<string>(); // windows with a height from Options, no layout
     private static readonly Vector3[] corners = new Vector3[4];
 
-    private GameObject overlay, blocker;
-    private Image[] edges;
     private readonly List<KScreen> screens = new List<KScreen>(); // allowed screens seen so far
-    private bool outlineShown;
 
     // reusable buffers: nothing is allocated per frame
     private readonly List<RaycastResult> hits = new List<RaycastResult>();
@@ -81,8 +71,6 @@ public sealed class WindowMover : MonoBehaviour
     private readonly Vector3[] worldCorners = new Vector3[4];
     private PointerEventData probe;
     private UnityEngine.EventSystems.EventSystem probeSystem; // the game has its own global EventSystem class
-    private Vector2 lastHoverPos = new Vector2(float.NaN, float.NaN);
-    private RectTransform hoverTarget;
 
     // a left press on a top bar, waiting to pass the move threshold
     private bool armed;
@@ -98,7 +86,6 @@ public sealed class WindowMover : MonoBehaviour
     private LayoutRecord startRecord;
     private Vector2 startLocal, startScreen;
     private V2 unitsPerPixel; // fixed at the press: the drag never re-reads the parent's position
-    private V2 startSize;
     private int framesWithoutButton;
 
     private int errors;
@@ -121,52 +108,8 @@ public sealed class WindowMover : MonoBehaviour
         var go = new GameObject("MovableWindows");
         DontDestroyOnLoad(go);
         Instance = go.AddComponent<WindowMover>();
-        if (Instance.overlay == null) { Destroy(go); Instance = null; return; } // Awake failed and logged why
         SelfTest.TryStart(go); // developer self-test; only with a flag file, never for players
         Safe.Info("window mover ready");
-    }
-
-    private void Awake()
-    {
-        try { BuildOverlay(); }
-        catch (Exception e) { Safe.Log("WindowMover.Awake", e); overlay = null; enabled = false; }
-    }
-
-    [MethodImpl(MethodImplOptions.NoInlining)]
-    private void BuildOverlay()
-    {
-        overlay = new GameObject("MovableWindowsOverlay", typeof(RectTransform));
-        overlay.transform.SetParent(transform, false);
-        var canvas = overlay.AddComponent<Canvas>();
-        canvas.renderMode = RenderMode.ScreenSpaceOverlay; // 1 canvas unit = 1 screen pixel: icon and outline use pixels
-        canvas.sortingOrder = SortingOrder;
-        overlay.AddComponent<GraphicRaycaster>();
-
-        blocker = new GameObject("AltBlocker", typeof(RectTransform));
-        blocker.transform.SetParent(overlay.transform, false);
-        var brt = (RectTransform)blocker.transform;
-        brt.anchorMin = Vector2.zero; brt.anchorMax = Vector2.zero; brt.pivot = Vector2.zero; // placed over one window (CoverWindow)
-        var img = blocker.AddComponent<Image>();
-        img.color = new Color(0f, 0f, 0f, 0f); // invisible, but still a raycast target
-        img.raycastTarget = true;
-        blocker.AddComponent<AltOverlay>();
-        blocker.SetActive(false); // on only while Alt is held
-
-        edges = new Image[4];
-        for (int i = 0; i < 4; i++) edges[i] = Piece("Edge" + i, Accent, false);
-    }
-
-    private Image Piece(string name, Color color, bool raycast)
-    {
-        var go = new GameObject(name, typeof(RectTransform));
-        go.transform.SetParent(overlay.transform, false);
-        var rt = (RectTransform)go.transform;
-        rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.zero; rt.pivot = Vector2.zero;
-        var img = go.AddComponent<Image>();
-        img.color = color;
-        img.raycastTarget = raycast;
-        go.SetActive(false);
-        return img;
     }
 
     private void OnDestroy()
@@ -180,16 +123,8 @@ public sealed class WindowMover : MonoBehaviour
     {
         try
         {
-            if (overlay == null) return;
-            bool focused = Application.isFocused;
-            bool held = OverlayRules.ModifierHeld(Input.GetKey(KeyCode.LeftAlt), Input.GetKey(KeyCode.RightAlt), Input.GetKey(KeyCode.LeftControl));
             if (dragging) CheckStuckDrag();
-            bool scaling = dragging && (gesture == Gesture.Scale || gesture == Gesture.Stretch); // an Alt gesture runs
-            bool block = OverlayRules.Active(held, focused, scaling) && (scaling || hoverTarget != null);
-            if (blocker.activeSelf != block) blocker.SetActive(block);
-            if (block && !scaling) CoverWindow(blocker, Outer(hoverTarget)); // Alt-clicks elsewhere reach the game as usual
-            UpdateTopBarMove(held);
-            UpdateHover(OverlayRules.Active(held, focused, scaling));
+            UpdateTopBarMove();
             MaintainSome();
             if (pendingDump != null && Time.unscaledTime >= dumpAt) { LayoutDump.Dump(pendingDump); pendingDump = null; }
         }
@@ -204,9 +139,9 @@ public sealed class WindowMover : MonoBehaviour
     }
 
     /// <summary>Top-bar moves, by polling: the press itself still goes to the game, which ignores it there.</summary>
-    private void UpdateTopBarMove(bool altHeld)
+    private void UpdateTopBarMove()
     {
-        if (!dragging && !armed && Input.GetMouseButtonDown(0)) TryArm(altHeld);
+        if (!dragging && !armed && Input.GetMouseButtonDown(0)) TryArm();
         if (!armed) return;
         if (!Input.GetMouseButton(0))
         {
@@ -224,34 +159,18 @@ public sealed class WindowMover : MonoBehaviour
         if (dragging && gesture == Gesture.Move) DragGesture(mp);
     }
 
-    private void TryArm(bool altHeld)
+    private void TryArm()
     {
         Vector2 mp = Input.mousePosition;
-        var rt = Pick(mp, out bool own, out Transform hit);
+        var rt = Pick(mp, out Transform hit);
         if (rt == null) return;
         var outer = Outer(rt);
         ScreenRect(outer, CameraFor(outer), out float x0, out float y0, out float x1, out float y1);
         float strip = Interaction.Scaled(Interaction.TopBarHeight, UiScale(outer));
         bool inBar = Interaction.InTopBar(new V2(mp.x, mp.y), x0, y0, x1, y1, strip);
-        bool interactive = inBar && !own && IsInteractive(hit, rt);
-        if (!Interaction.StartsMove(Interaction.Left, inBar, interactive, own, altHeld)) return;
+        bool interactive = inBar && IsInteractive(hit, rt);
+        if (!Interaction.StartsMove(Interaction.Left, inBar, interactive)) return;
         armed = true; armRt = rt; armPress = mp;
-    }
-
-    private void UpdateHover(bool altOn)
-    {
-        if (!dragging)
-        {
-            Vector2 mp = Input.mousePosition;
-            if (mp != lastHoverPos || hoverTarget == null || Time.frameCount % 15 == 0)
-            {
-                lastHoverPos = mp;
-                hoverTarget = Pick(mp, out _, out _);
-            }
-        }
-        var target = dragging ? dragRt : hoverTarget;
-        bool outline = OverlayRules.ShowOutline(MovableWindowsConfig.ShowOutline, altOn, target != null);
-        SetOutline(outline ? Outer(target) : null);
     }
 
     private void MaintainSome()
@@ -355,10 +274,11 @@ public sealed class WindowMover : MonoBehaviour
     /// <summary>Shows the record on the window; returns the record actually shown (raised to the layout minimum).</summary>
     private static LayoutRecord ApplyRecord(Tracked tr, LayoutRecord r)
     {
+        r = new LayoutRecord(r.Dx, r.Dy, 0f, 0f, 1f); // only the position is the player's; size and scale come from Options
         if (ScaleRules.TryWindowScale(MovableWindowsConfig.ScaleFor(tr.Screen), GameUiScale(tr.Rt), out var optionScale))
-            r = r.WithScale(optionScale); // a scale set in Options wins over the game's UI scale and Alt + right-drag
+            r = r.WithScale(optionScale); // a scale set in Options replaces the game's UI scale
         if (HeightRules.TryExtraForPixels(MovableWindowsConfig.HeightFor(tr.Screen), tr.Rt.lossyScale.y, tr.Rt.rect.height, tr.ShownDh, out var optionDh))
-            r = r.WithSize(r.Dw, optionDh); // a height set in Options wins over Alt + left-drag
+            r = r.WithSize(r.Dw, optionDh); // a height set in Options
         if (!r.IsIdentity)
         {
             var min = LayoutMin(tr);
@@ -687,22 +607,21 @@ public sealed class WindowMover : MonoBehaviour
     // ---- finding the window under the mouse ----------------------------------------------------------------
 
     /// <summary>
-    /// The window under a screen point, or null. <paramref name="ownFirst"/>: the topmost thing there is the mod's own
-    /// icon/overlay; <paramref name="hit"/>: the topmost game object (the window is found from it).
+    /// The window under a screen point, or null. <paramref name="hit"/>: the topmost game object (the window is found
+    /// from it).
     /// </summary>
-    private RectTransform Pick(Vector2 screenPos, out bool ownFirst, out Transform hit)
+    private RectTransform Pick(Vector2 screenPos, out Transform hit)
     {
-        hit = FirstGameHit(screenPos, out ownFirst);
+        hit = FirstGameHit(screenPos);
         if (hit == null) return null;
         BuildChain(hit);
         int idx = TargetPicker.Pick(chain);
         return idx < 0 ? null : chainRts[idx];
     }
 
-    /// <summary>The topmost UI object of the game at a screen point (the mod's own icons and overlay skipped).</summary>
-    private Transform FirstGameHit(Vector2 screenPos, out bool ownFirst)
+    /// <summary>The topmost UI object of the game at a screen point.</summary>
+    private Transform FirstGameHit(Vector2 screenPos)
     {
-        ownFirst = false;
         Transform hit = null;
         var es = UnityEngine.EventSystems.EventSystem.current;
         if (es == null) return null;
@@ -710,12 +629,10 @@ public sealed class WindowMover : MonoBehaviour
         probe.position = screenPos;
         hits.Clear();
         es.RaycastAll(probe, hits);
-        var own = overlay.transform;
         for (int i = 0; i < hits.Count; i++)
         {
             var go = hits[i].gameObject;
             if (go == null) continue;
-            if (go.transform.IsChildOf(own)) { if (hit == null) ownFirst = true; continue; }
             hit = go.transform;
             break;
         }
@@ -833,53 +750,6 @@ public sealed class WindowMover : MonoBehaviour
         return PathKey.Build(names);
     }
 
-    // ---- icon and outline -------------------------------------------------------------------------------------
-
-    private void CoverWindow(GameObject cover, RectTransform window)
-    {
-        if (window == null) return;
-        ScreenRect(window, CameraFor(window), out float x0, out float y0, out float x1, out float y1);
-        var rt = (RectTransform)cover.transform;
-        var p = new Vector2(x0, y0);
-        var s = new Vector2(x1 - x0, y1 - y0);
-        if (rt.anchoredPosition != p) rt.anchoredPosition = p;
-        if (rt.sizeDelta != s) rt.sizeDelta = s;
-    }
-
-
-    private void SetOutline(RectTransform target)
-    {
-        if (target == null)
-        {
-            if (!outlineShown) return;
-            for (int i = 0; i < 4; i++) Hide(edges[i]);
-            outlineShown = false;
-            return;
-        }
-        ScreenRect(target, CameraFor(target), out float x0, out float y0, out float x1, out float y1);
-        float w = x1 - x0, h = y1 - y0;
-        Place(edges[0], x0, y1 - EdgeWidth, w, EdgeWidth); // top
-        Place(edges[1], x0, y0, w, EdgeWidth);              // bottom
-        Place(edges[2], x0, y0, EdgeWidth, h);              // left
-        Place(edges[3], x1 - EdgeWidth, y0, EdgeWidth, h);  // right
-        outlineShown = true;
-    }
-
-    private static void Hide(Image img)
-    {
-        if (img.gameObject.activeSelf) img.gameObject.SetActive(false);
-    }
-
-    private static void Place(Image img, float x, float y, float w, float h)
-    {
-        var rt = img.rectTransform;
-        var p = new Vector2(x, y);
-        var s = new Vector2(w, h);
-        if (rt.anchoredPosition != p) rt.anchoredPosition = p;
-        if (rt.sizeDelta != s) rt.sizeDelta = s;
-        if (!img.gameObject.activeSelf) img.gameObject.SetActive(true);
-    }
-
     // ---- gestures -------------------------------------------------------------------------------------------
 
     /// <summary>Starts a move, resize or scale of a window from a screen point. False if it cannot start.</summary>
@@ -899,7 +769,6 @@ public sealed class WindowMover : MonoBehaviour
         unitsPerPixel = LayoutMath.UnitsPerPixel(new V2(startLocal.x, startLocal.y), new V2(far.x, far.y));
         if (!WindowLayouts.Store.TryGet(key, out startRecord)) startRecord = LayoutRecord.Identity;
         startScreen = pressScreen;
-        startSize = new V2(outer.rect.width, outer.rect.height);
         gesture = g; dragRt = rt; dragCam = cam; dragKey = key;
         dragging = true; framesWithoutButton = 0;
         return true;
@@ -926,12 +795,12 @@ public sealed class WindowMover : MonoBehaviour
         ScreenRect(outer, CameraFor(outer), out float x0, out float y0, out float x1, out float y1);
         float strip = Interaction.Scaled(Interaction.TopBarHeight, UiScale(outer));
         var p = new Vector2(x0 + (x1 - x0) * 0.3f, y1 - strip * 0.5f);
-        var picked = Pick(p, out bool own, out Transform hit);
+        var picked = Pick(p, out Transform hit);
         bool inBar = Interaction.InTopBar(new V2(p.x, p.y), x0, y0, x1, y1, strip);
         bool interactive = picked != null && IsInteractive(hit, picked);
         return "picked " + (picked == null ? "nothing" : picked.name) + ", hit " + (hit == null ? "nothing" : hit.name)
             + ", in bar " + inBar + ", on a control " + interactive + ", would move "
-            + (picked == rt && Interaction.StartsMove(Interaction.Left, inBar, interactive, own, false));
+            + (picked == rt && Interaction.StartsMove(Interaction.Left, inBar, interactive));
     }
 
     internal string TestRecord(RectTransform rt)
@@ -941,24 +810,15 @@ public sealed class WindowMover : MonoBehaviour
         return "layout d(" + r.Dx.ToString("0") + "," + r.Dy.ToString("0") + ") size+(" + r.Dw.ToString("0") + "," + r.Dh.ToString("0") + ") scale " + r.Scale.ToString("0.##");
     }
 
-    /// <summary>Alt + left-drag resizes, Alt + right-drag scales the window under the press.</summary>
-    internal void BeginScale(int button, Vector2 pressScreen) =>
-        BeginGesture(Interaction.AltGesture(button), Pick(pressScreen, out _, out _), pressScreen);
-
-    internal bool IsDragging(Gesture g) => dragging && gesture == g;
-
     internal void DragGesture(Vector2 position)
     {
         if (!dragging) return;
         if (dragRt == null) { dragging = false; armed = false; return; } // the window closed mid-drag
-        var outer = Outer(dragRt);
         var d = LayoutMath.DragDelta(new V2(startScreen.x, startScreen.y), new V2(position.x, position.y), unitsPerPixel);
         LayoutRecord r;
         switch (gesture)
         {
             case Gesture.Move: r = LayoutMath.Move(startRecord, d); break;
-            case Gesture.Stretch: r = LayoutMath.Stretch(startRecord, d, outer.localScale.x, startSize); break;
-            case Gesture.Scale: r = LayoutMath.ScaleBy(startRecord, new V2(position.x - startScreen.x, position.y - startScreen.y)); break;
             default: return;
         }
         WindowLayouts.Store.Set(dragKey, ApplyRecord(Track(dragKey, dragRt), r)); // what is shown is what is saved
@@ -976,7 +836,7 @@ public sealed class WindowMover : MonoBehaviour
         }
         finally
         {
-            dragRt = null; dragKey = null; hoverTarget = null;
+            dragRt = null; dragKey = null;
         }
     }
 
@@ -1006,7 +866,6 @@ public sealed class WindowMover : MonoBehaviour
         dragging = false;
         armed = false;
         if (++errors < MaxErrors) return;
-        try { if (overlay != null) overlay.SetActive(false); } catch { }
         enabled = false;
         Safe.Info("too many errors: window moving is off until the game restarts");
     }
@@ -1017,32 +876,3 @@ public sealed class WindowMover : MonoBehaviour
         return m != null && m.enabled ? m : null;
     }
 }
-
-/// <summary>The invisible Alt blocker's mouse handler: Alt + right-drag scales. Every callback is guarded.</summary>
-public sealed class AltOverlay : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDragHandler
-{
-    public void OnBeginDrag(PointerEventData e)
-    {
-        var m = WindowMover.Usable();
-        if (m == null || e == null) return;
-        try { m.BeginScale((int)e.button, e.pressPosition); }
-        catch (Exception ex) { m.Fail("BeginDrag", ex); }
-    }
-
-    public void OnDrag(PointerEventData e)
-    {
-        var m = WindowMover.Usable();
-        if (m == null || e == null) return;
-        try { if (m.IsDragging(Gesture.Scale) || m.IsDragging(Gesture.Stretch)) m.DragGesture(e.position); }
-        catch (Exception ex) { m.Fail("Drag", ex); }
-    }
-
-    public void OnEndDrag(PointerEventData e)
-    {
-        var m = WindowMover.Usable();
-        if (m == null) return;
-        try { if (m.IsDragging(Gesture.Scale) || m.IsDragging(Gesture.Stretch)) m.EndGesture(); }
-        catch (Exception ex) { m.Fail("EndDrag", ex); }
-    }
-}
-

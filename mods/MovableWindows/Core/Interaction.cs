@@ -3,8 +3,8 @@ using System;
 namespace MovableWindowsCore
 {
     /// <summary>
-    /// How the mouse starts a gesture. No key: a drag from a window's top bar moves it. Alt + left-drag resizes it
-    /// (the size follows the mouse), Alt + right-drag scales it.
+    /// How the mouse starts a gesture: a drag from a window's top bar moves it (no key). Height and scale come
+    /// from Options only.
     /// </summary>
     public static class Interaction
     {
@@ -14,10 +14,6 @@ namespace MovableWindowsCore
         public const float TopBarHeight = 32f;
         /// <summary>Mouse travel before a press on the top bar becomes a move (a plain click never nudges a window).</summary>
         public const float MoveThreshold = 5f;
-
-        /// <summary>The gesture an Alt-drag starts: left button resizes, right button scales; others do nothing.</summary>
-        public static Gesture AltGesture(int button) =>
-            button == Left ? Gesture.Stretch : button == Right ? Gesture.Scale : Gesture.None;
 
         /// <summary>A length at UI scale 1 in screen pixels. Unknown or broken scales count as 1.</summary>
         public static float Scaled(float length, float uiScale) =>
@@ -35,11 +31,10 @@ namespace MovableWindowsCore
 
         /// <summary>
         /// A left press starts a move only on the top bar, not on anything the player can click or drag there
-        /// (close button, toggle, slider, text field, list), not on the mod's own overlay, and not while Alt is held
-        /// (Alt is for resizing and scaling).
+        /// (close button, toggle, slider, text field, list).
         /// </summary>
-        public static bool StartsMove(int button, bool inTopBar, bool onInteractive, bool onOwnUi, bool altHeld) =>
-            button == Left && inTopBar && !onInteractive && !onOwnUi && !altHeld;
+        public static bool StartsMove(int button, bool inTopBar, bool onInteractive) =>
+            button == Left && inTopBar && !onInteractive;
 
         /// <summary>The press has turned into a drag (strictly more than <see cref="MoveThreshold"/> pixels).</summary>
         public static bool PastThreshold(V2 press, V2 now)

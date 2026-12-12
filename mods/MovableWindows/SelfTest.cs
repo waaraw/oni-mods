@@ -64,15 +64,9 @@ public sealed class SelfTest : MonoBehaviour
             Do(n + " top bar", () => { Safe.Info("self-test: " + n + " top bar: " + WindowMover.Instance.TestTopBar(Rt(s))); return true; });
             Do(n + " move", () => WindowMover.Instance.TestGesture(Gesture.Move, Rt(s), new Vector2(-150f, -60f)));
             yield return Wait(1.5f); yield return StartCoroutine(Shot(n + "-3-moved")); Measure(s, n, "moved");
-            Do(n + " bigger", () => WindowMover.Instance.TestGesture(Gesture.Stretch, Rt(s), new Vector2(300f, -250f)));
-            yield return Wait(2f); yield return StartCoroutine(Shot(n + "-4-bigger")); Measure(s, n, "bigger");
             Do(n + " close", () => Show(s, false)); yield return Wait(1f);
             Do(n + " reopen", () => Show(s, true)); yield return Wait(2.5f);
-            yield return StartCoroutine(Shot(n + "-5-bigger-reopened")); Measure(s, n, "bigger, reopened");
-            Do(n + " smaller", () => WindowMover.Instance.TestGesture(Gesture.Stretch, Rt(s), new Vector2(-600f, 500f)));
-            yield return Wait(2f); yield return StartCoroutine(Shot(n + "-6-smaller")); Measure(s, n, "smaller");
-            Do(n + " scale", () => WindowMover.Instance.TestGesture(Gesture.Scale, Rt(s), new Vector2(120f, 0f)));
-            yield return Wait(2f); yield return StartCoroutine(Shot(n + "-7-scaled")); Measure(s, n, "scaled");
+            yield return StartCoroutine(Shot(n + "-4-moved-reopened")); Measure(s, n, "moved, reopened");
             Do(n + " reset", () => { WindowLayouts.ResetAll(); return true; });
             yield return Wait(2f); yield return StartCoroutine(Shot(n + "-8-reset")); Measure(s, n, "reset");
             Do(n + " close", () => Show(s, false)); yield return Wait(1f);

@@ -2,20 +2,15 @@ using System;
 
 namespace MovableWindowsCore
 {
-    public enum Gesture { None, Move, Stretch, Scale }
+    public enum Gesture { None, Move }
 
     /// <summary>
-    /// The arithmetic of moving, stretching and scaling a window. Screen space is y-up pixels (Unity convention);
+    /// The arithmetic of moving and placing a window. Screen space is y-up pixels (Unity convention);
     /// "local" values are in the window's parent units. Every function leaves its input unchanged when given
     /// NaN or nonsense (fail safe: the window stays where it is).
     /// </summary>
     public static class LayoutMath
     {
-        /// <summary>No window is resized below this width/height (window units).</summary>
-        public const float MinSize = 80f;
-        public const float MaxSize = 8000f;
-        /// <summary>Pixels of right/up drag that scale a window by a factor e.</summary>
-        public const float ScaleSensitivity = 400f;
         /// <summary>Pixels of a window always kept on screen.</summary>
         public const float KeepVisible = 48f;
         /// <summary>Differences below this are rounding, not the game moving the window.</summary>
@@ -49,41 +44,6 @@ namespace MovableWindowsCore
         {
             if (!localDelta.IsFinite) return start;
             var r = start.WithOffset(start.Dx + localDelta.X, start.Dy + localDelta.Y);
-            return r.IsValid ? r : start;
-        }
-
-        /// <summary>
-        /// Resize icon (bottom-right): right adds width, down adds height. Negative extra size = smaller than the
-        /// contents (they keep their size and get scrollbars, see <see cref="Resize"/>). <paramref name="localDelta"/> is in parent
-        /// units, <paramref name="scale"/> the window's total scale, <paramref name="startSize"/> its size (window
-        /// units) when the drag began. Never below <see cref="MinSize"/> (a window already smaller is not shrunk).
-        /// </summary>
-        public static LayoutRecord Stretch(LayoutRecord start, V2 localDelta, float scale, V2 startSize)
-        {
-            if (!localDelta.IsFinite || !startSize.IsFinite || !V2.Finite(scale) || scale <= 0f) return start;
-            float dw = Limit(start.Dw, localDelta.X / scale, startSize.X);
-            float dh = Limit(start.Dh, -localDelta.Y / scale, startSize.Y);
-            var r = start.WithSize(dw, dh);
-            return r.IsValid ? r : start;
-        }
-
-        private static float Limit(float startDelta, float change, float startSize)
-        {
-            float lowest = startDelta + Math.Min(0f, MinSize - startSize);
-            float highest = startDelta + Math.Max(0f, MaxSize - startSize);
-            float v = startDelta + change;
-            return v < lowest ? lowest : v > highest ? highest : v;
-        }
-
-        /// <summary>Right/up drag scales up, left/down scales down; kept within the record's scale limits.</summary>
-        public static LayoutRecord ScaleBy(LayoutRecord start, V2 screenDelta)
-        {
-            if (!screenDelta.IsFinite) return start;
-            double t = (screenDelta.X + screenDelta.Y) / (double)ScaleSensitivity;
-            if (t > 10) t = 10; else if (t < -10) t = -10; // a far drag stops at the limit instead of overflowing to "unknown"
-            double f = Math.Exp(t);
-            float s = ClampScale((float)(start.Scale * f));
-            var r = start.WithScale(s);
             return r.IsValid ? r : start;
         }
 

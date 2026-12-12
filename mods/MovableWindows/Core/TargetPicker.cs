@@ -20,7 +20,7 @@ namespace MovableWindowsCore
         }
     }
 
-    /// <summary>Decides which object an Alt-drag moves.</summary>
+    /// <summary>Decides which window a top-bar drag moves.</summary>
     public static class TargetPicker
     {
         /// <summary>Share of the screen in BOTH directions from which an object counts as full-screen.</summary>

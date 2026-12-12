@@ -9,19 +9,16 @@ Works on these windows: Vitals, Consumables, Priorities, Schedule.
 Other windows are not changed.
 - Move: drag a window by its top bar. Buttons there work as usual.
   Windows stay on screen.
-- Height: hold Alt and left-drag on a window (down = taller).
-  The width stays the game's, so everything fits. A taller window
-  stops at the bottom of the screen.
-- Scale: hold Alt and right-drag a window (right/up = bigger).
-  While Alt is held an outline shows which window that is.
+- Height and scale: set in Options (below). The width stays the
+  game's, so everything fits. A taller window stops at the bottom
+  of the screen.
 - Consumables is as wide as all its food, medicine and battery
   columns (as far as the screen allows) and scrolls up and down.
-Layouts are remembered on each PC separately (not in saves):
-%USERPROFILE%\Documents\Klei\OxygenNotIncluded\mods\configMovableWindows\layouts-<PC>.txt. Delete it to reset everything.
+Window positions are remembered on each PC separately (not in saves):
+%USERPROFILE%\Documents\Klei\OxygenNotIncluded\mods\configMovableWindows\layouts-<PC>.txt. Delete it to reset them.
 
 OPTIONS
 MODS > Movable Windows > Options:
-- Outline while Alt is held (on/off)
 - Window heights: pixels (300-2000) for Vitals, Consumables,
   Priorities, Schedule and Attributes (the window of the
   "Attribute Info Screen" mod). Empty = the game's own height.

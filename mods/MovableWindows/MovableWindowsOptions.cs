@@ -17,12 +17,8 @@ public sealed class MovableWindowsOptions : IOptions
     public const string Author = "Cormac The Hevonen";
     public const string GitHub = "https://github.com/waaraw";
 
-    [Option("Outline while Alt is held", "Hold Alt to see an outline around the window that Alt + right-drag will scale.")]
-    [JsonProperty]
-    public bool ShowOutline { get; set; } = true;
-
     private const string Heights = "Window heights";
-    private const string HeightTip = " Height on screen in pixels (300 to 2000), used every time the window opens. Leave the box empty for the game's own height, or the height you gave it with Alt + left-drag. While set, Alt + left-drag does not change it.";
+    private const string HeightTip = " Height on screen in pixels (300 to 2000), used every time the window opens. Leave the box empty for the game's own height.";
 
     [Option("Vitals", "Vitals window." + HeightTip, Heights, Format = "F0")]
     [Limit(300, 2000)]
@@ -50,7 +46,7 @@ public sealed class MovableWindowsOptions : IOptions
     public int? AttributesHeight { get; set; }
 
     private const string Scales = "Window scales";
-    private const string ScaleTip = " Size in percent (40 to 100; less counts as 40), like the game's own Interface Scale (Options > Graphics), which it replaces for this window. 0 = follow the game's setting (and Alt + right-drag). While set, Alt + right-drag does not change it.";
+    private const string ScaleTip = " Size in percent (40 to 100; less counts as 40), like the game's own Interface Scale (Options > Graphics), which it replaces for this window. 0 = follow the game's setting.";
 
     [Option("Vitals", "Vitals window." + ScaleTip, Scales)]
     [Limit(0, 100)]
@@ -88,7 +84,6 @@ public sealed class MovableWindowsOptions : IOptions
 /// <summary>The current options, read once per game load and after the Options dialog saves. Any failure means defaults.</summary>
 public static class MovableWindowsConfig
 {
-    public static bool ShowOutline { get; private set; } = true;
     public const string Attributes = "UnityAttributeInfoScreen"; // the Attribute Info Screen mod's window
     private static readonly int[] heights = new int[5], scales = new int[5];
 
@@ -116,7 +111,6 @@ public static class MovableWindowsConfig
         try
         {
             var o = Read();
-            ShowOutline = o == null || o.ShowOutline;
             heights[0] = o == null ? 0 : Height(o.VitalsHeight);
             heights[1] = o == null ? 0 : Height(o.ConsumablesHeight);
             heights[2] = o == null ? 0 : Height(o.PrioritiesHeight);
@@ -127,12 +121,11 @@ public static class MovableWindowsConfig
             scales[2] = o == null ? 100 : Clamp(o.PrioritiesScale, 100);
             scales[3] = o == null ? 100 : Clamp(o.ScheduleScale, 100);
             scales[4] = o == null ? 100 : Clamp(o.AttributesScale, 100);
-            Safe.Info("options: outline " + ShowOutline + ", heights " + string.Join("/", heights) + ", scales " + string.Join("/", scales)
+            Safe.Info("options: heights " + string.Join("/", heights) + ", scales " + string.Join("/", scales)
                 + (o == null ? " (defaults, no config file yet)" : ""));
         }
         catch (Exception e)
         {
-            ShowOutline = true;
             Array.Clear(heights, 0, heights.Length);
             Array.Clear(scales, 0, scales.Length);
             Safe.Log("Options.Load (using defaults)", e);
