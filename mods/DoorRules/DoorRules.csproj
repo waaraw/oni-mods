@@ -8,7 +8,7 @@
     <Company>Cormac The Hevonen</Company>
     <Product>Door Rules</Product>
     <!-- Must equal "version" in mod_info.yaml. -->
-    <Version>1.0.1</Version>
+    <Version>1.0.2</Version>
     <Copyright>Cormac The Hevonen</Copyright>
     <Description>Door Rules, an Oxygen Not Included mod by Cormac The Hevonen. https://github.com/waaraw</Description>
     <PackageProjectUrl>https://github.com/waaraw</PackageProjectUrl>

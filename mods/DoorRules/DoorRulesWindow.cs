@@ -255,6 +255,8 @@ public class DoorRulesWindow : KScreen
 
     private IUIComponent Note(string text) => new PLabel { Text = text, TextStyle = muted };
 
+    private const int RowsShown = 12;
+
     // [label?] [dropdown].
     // The game's own dropdown style (PLib PComboBox).
     private PPanel Dropdown(string label, List<ChoiceItem> choices, PUIDelegates.OnRealize realize, Action<ChoiceItem> select)
@@ -269,13 +271,38 @@ public class DoorRulesWindow : KScreen
             Content = entries,
             InitialItem = entries[0],
             FlexSize = Vector2.right,
-            MaxRowsShown = 12,
+            MaxRowsShown = RowsShown,
             MinWidth = 120,
             TextAlignment = TextAnchor.MiddleLeft,
             ToolTip = "Click to choose",
             OnOptionSelected = (src, choice) => Guard("Select " + (label ?? "value"), () => select(choice?.Item)),
-        }.SetKleiBlueStyle().AddOnRealize(realize));
+        }.SetKleiBlueStyle().AddOnRealize(go => { realize(go); HookPlacement(go); }));
         return row;
+    }
+
+    // The window sits at the bottom of the screen, so a list opened downward can run off it. PLib opens the list in
+    // the box's own click handler; this one is added after it, so the list is already open and sized here.
+    private void HookPlacement(GameObject combo)
+    {
+        var button = combo != null ? combo.GetComponent<KButton>() : null;
+        if (button != null) button.onClick += () => Guard("Dropdown placement", () => PlaceList(combo));
+    }
+
+    private readonly Vector3[] boxCorners = new Vector3[4];
+
+    // Opens the list upward when it does not fit below the box (screen pixels: the game's UI canvas is an overlay).
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private void PlaceList(GameObject combo)
+    {
+        var list = combo.transform.Find("PullDown") as RectTransform; // PLib's name for the list
+        if (list == null || !list.gameObject.activeSelf) return; // the click closed it
+        ((RectTransform)combo.transform).GetWorldCorners(boxCorners); // 0 = bottom-left, 1 = top-left
+        float height = list.rect.height * list.lossyScale.y;
+        bool up = DropdownPlacement.OpensUpward(boxCorners[0].y, Screen.height - boxCorners[1].y, height);
+        float edge = up ? 1f : 0f; // PLib default: list hangs from the box's bottom edge (pivot at its top)
+        list.anchorMin = new Vector2(list.anchorMin.x, edge);
+        list.anchorMax = new Vector2(list.anchorMax.x, edge);
+        list.pivot = new Vector2(list.pivot.x, up ? 0f : 1f);
     }
 
     /// <summary>Adapter: the game's dropdown needs IListableOption; the logic uses DoorRulesCore.ChoiceItem.</summary>
