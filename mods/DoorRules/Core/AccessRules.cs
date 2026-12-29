@@ -15,6 +15,21 @@ namespace DoorRulesCore
         bool? HasMasteredSkill(string id);
     }
 
+    /// <summary>
+    /// The "Invert" checkbox of each rule. Saved as an int: values never change, new ones are appended.
+    /// An inverted rule passes exactly the Duplicants the normal rule fails (an unreadable attribute stays Unknown).
+    /// </summary>
+    [Flags]
+    public enum RuleInvert
+    {
+        None = 0,
+        Attribute = 1,
+        RequiredTrait = 2,
+        ForbiddenTrait = 4,
+        Skill = 8,
+        All = Attribute | RequiredTrait | ForbiddenTrait | Skill,
+    }
+
     /// <summary>One door's rule settings. Empty string = that rule is off.</summary>
     public readonly struct RuleSet
     {
@@ -23,15 +38,21 @@ namespace DoorRulesCore
         public readonly string RequiredTrait;
         public readonly string ForbiddenTrait;
         public readonly string RequiredSkill;
+        /// <summary>Which rules are inverted. Unknown bits (from bad save data) are dropped.</summary>
+        public readonly RuleInvert Invert;
 
-        public RuleSet(string minAttribute, float minValue, string requiredTrait, string forbiddenTrait, string requiredSkill)
+        public RuleSet(string minAttribute, float minValue, string requiredTrait, string forbiddenTrait, string requiredSkill,
+            RuleInvert invert = RuleInvert.None)
         {
             MinAttribute = minAttribute ?? "";
             MinValue = minValue;
             RequiredTrait = requiredTrait ?? "";
             ForbiddenTrait = forbiddenTrait ?? "";
             RequiredSkill = requiredSkill ?? "";
+            Invert = invert & RuleInvert.All;
         }
+
+        public bool Inverted(RuleInvert rule) => (Invert & rule) != 0;
 
         public bool HasAnyRule =>
             MinAttribute.Length > 0 || RequiredTrait.Length > 0 || ForbiddenTrait.Length > 0 || RequiredSkill.Length > 0;
@@ -56,11 +77,16 @@ namespace DoorRulesCore
             {
                 float v = dupe.Attribute(rules.MinAttribute);
                 if (float.IsNaN(v)) return Decision.Unknown;
-                if (v < rules.MinValue) return Decision.Deny;
+                // inverted: below the minimum passes (a missing attribute, -infinity, is below every minimum)
+                if ((v >= rules.MinValue) == rules.Inverted(RuleInvert.Attribute)) return Decision.Deny;
             }
-            if (rules.RequiredTrait.Length > 0 && dupe.HasTrait(rules.RequiredTrait) != true) return Decision.Deny;
-            if (rules.ForbiddenTrait.Length > 0 && dupe.HasTrait(rules.ForbiddenTrait) == true) return Decision.Deny;
-            if (rules.RequiredSkill.Length > 0 && dupe.HasMasteredSkill(rules.RequiredSkill) != true) return Decision.Deny;
+            // No trait list / no resume = does not have it, inverted or not.
+            if (rules.RequiredTrait.Length > 0
+                && (dupe.HasTrait(rules.RequiredTrait) == true) == rules.Inverted(RuleInvert.RequiredTrait)) return Decision.Deny;
+            if (rules.ForbiddenTrait.Length > 0
+                && (dupe.HasTrait(rules.ForbiddenTrait) == true) != rules.Inverted(RuleInvert.ForbiddenTrait)) return Decision.Deny;
+            if (rules.RequiredSkill.Length > 0
+                && (dupe.HasMasteredSkill(rules.RequiredSkill) == true) == rules.Inverted(RuleInvert.Skill)) return Decision.Deny;
             return Decision.Allow;
         }
     }

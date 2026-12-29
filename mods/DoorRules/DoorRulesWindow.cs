@@ -193,20 +193,24 @@ public class DoorRulesWindow : KScreen
                     Type = PTextField.FieldType.Text, // Text, not Float: "1,5" must be accepted (NumberInput)
                     TextStyle = body,
                     TextAlignment = TextAlignmentOptions.Right,
-                    ToolTip = "Duplicants below this value are blocked. Accepts 1.5 and 1,5.",
+                    ToolTip = "Minimum value of the attribute. Accepts 1.5 and 1,5.",
                     OnTextChanged = (src, text) => Guard("MinValue", () => SetField(src, RulesForm.CommitMinText(target, text))),
-                }.AddOnRealize(go => minField = go)));
+                }.AddOnRealize(go => minField = go))
+                .AddChild(InvertBox("Attribute", RuleInvert.Attribute, "Ticked: Duplicants BELOW the minimum pass.")));
         }
         if (categories.Traits)
         {
             root.AddChild(SectionBar("Traits"));
-            root.AddChild(Dropdown("Required", traits, go => reqTraitValue = go, c => RulesForm.SelectRequiredTrait(target, c)));
-            root.AddChild(Dropdown("Forbidden", traits, go => forbTraitValue = go, c => RulesForm.SelectForbiddenTrait(target, c)));
+            root.AddChild(Dropdown("Required", traits, go => reqTraitValue = go, c => RulesForm.SelectRequiredTrait(target, c))
+                .AddChild(InvertBox("RequiredTrait", RuleInvert.RequiredTrait, "Ticked: Duplicants WITHOUT this trait pass.")));
+            root.AddChild(Dropdown("Forbidden", traits, go => forbTraitValue = go, c => RulesForm.SelectForbiddenTrait(target, c))
+                .AddChild(InvertBox("ForbiddenTrait", RuleInvert.ForbiddenTrait, "Ticked: only Duplicants WITH this trait pass.")));
         }
         if (categories.Skill)
         {
             root.AddChild(SectionBar("Skill"));
-            root.AddChild(Dropdown(null, skills, go => skillValue = go, c => RulesForm.SelectSkill(target, c)));
+            root.AddChild(Dropdown(null, skills, go => skillValue = go, c => RulesForm.SelectSkill(target, c))
+                .AddChild(InvertBox("Skill", RuleInvert.Skill, "Ticked: Duplicants who have NOT learned this skill pass.")));
         }
         if (!categories.AnyEnabled)
             root.AddChild(Note("All rule types are switched off in\nMods > Door Rules > Options."));
@@ -254,6 +258,25 @@ public class DoorRulesWindow : KScreen
     }
 
     private IUIComponent Note(string text) => new PLabel { Text = text, TextStyle = muted };
+
+    // "Invert" checkbox at the end of a rule's row. The checkbox shows the door's state after every click.
+    private IUIComponent InvertBox(string name, RuleInvert rule, string tip)
+    {
+        var box = new PCheckBox("Invert" + name)
+        {
+            Text = "Invert",
+            ToolTip = tip,
+            OnChecked = (src, state) => Guard("Invert " + name, () =>
+            {
+                RulesForm.SetInvert(target, rule, state == PCheckBox.STATE_UNCHECKED);
+                PCheckBox.SetCheckState(src, RulesForm.IsInverted(target, rule) ? PCheckBox.STATE_CHECKED : PCheckBox.STATE_UNCHECKED);
+            }),
+        }.SetKleiBlueStyle();
+        box.TextStyle = body;
+        return box.AddOnRealize(go => invertBoxes[rule] = go);
+    }
+
+    private readonly Dictionary<RuleInvert, GameObject> invertBoxes = new Dictionary<RuleInvert, GameObject>();
 
     private const int RowsShown = 12;
 
@@ -338,6 +361,9 @@ public class DoorRulesWindow : KScreen
         if (minField != null) SetField(minField, NumberInput.Format(target.MinValue));
         if (overrideBox != null)
             PCheckBox.SetCheckState(overrideBox, target.OverrideDefault ? PCheckBox.STATE_CHECKED : PCheckBox.STATE_UNCHECKED);
+        foreach (var kv in invertBoxes)
+            if (kv.Value != null)
+                PCheckBox.SetCheckState(kv.Value, RulesForm.IsInverted(target, kv.Key) ? PCheckBox.STATE_CHECKED : PCheckBox.STATE_UNCHECKED);
     }
 
     private void Show(GameObject dropdown, List<ChoiceItem> choices, string id)

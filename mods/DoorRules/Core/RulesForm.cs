@@ -25,7 +25,7 @@ namespace DoorRulesCore
         public RuleSet Filter(in RuleSet r) => new RuleSet(
             Attribute ? r.MinAttribute : "", Attribute ? r.MinValue : 0f,
             Traits ? r.RequiredTrait : "", Traits ? r.ForbiddenTrait : "",
-            Skill ? r.RequiredSkill : "");
+            Skill ? r.RequiredSkill : "", r.Invert);
     }
 
     /// <summary>One door's editable settings, as the Door Rules window sees them. Implemented by DoorRules.</summary>
@@ -36,6 +36,8 @@ namespace DoorRulesCore
         string RequiredTrait { get; set; }
         string ForbiddenTrait { get; set; }
         string RequiredSkill { get; set; }
+        /// <summary>The "Invert" checkbox of each rule.</summary>
+        RuleInvert Invert { get; set; }
         /// <summary>Checkbox: the rules decide alone, ignoring the door's default access.</summary>
         bool OverrideDefault { get; set; }
         /// <summary>Called after every change: re-evaluate the door soon.</summary>
@@ -97,7 +99,7 @@ namespace DoorRulesCore
         /// All rules None = off, and the Duplicants the mod changed go back to Default Access.
         /// </summary>
         public static bool IsActive(IRuleSettings s, RuleCategories categories) =>
-            s != null && categories.Filter(new RuleSet(s.MinAttribute, s.MinValue, s.RequiredTrait, s.ForbiddenTrait, s.RequiredSkill)).HasAnyRule;
+            s != null && Rules(s, categories).HasAnyRule;
 
         /// <summary>Attribute dropdown. None also resets the minimum to 0. Returns true if the minimum changed.</summary>
         public static bool SelectAttribute(IRuleSettings s, ChoiceItem c)
@@ -145,6 +147,28 @@ namespace DoorRulesCore
             s.MarkChanged();
         }
 
+        /// <summary>The rules of a door as they apply: Options filter and Invert checkboxes included.</summary>
+        public static RuleSet Rules(IRuleSettings s, RuleCategories categories) =>
+            s == null ? new RuleSet("", 0f, "", "", "") // not default(RuleSet): its strings would be null
+            : categories.Filter(new RuleSet(s.MinAttribute, s.MinValue, s.RequiredTrait, s.ForbiddenTrait, s.RequiredSkill, s.Invert));
+
+        /// <summary>One rule's "Invert" checkbox. Only that rule's bit changes. Returns true if it changed.</summary>
+        public static bool SetInvert(IRuleSettings s, RuleInvert rule, bool on)
+        {
+            if (s == null || !IsSingleRule(rule)) return false;
+            var now = s.Invert & RuleInvert.All;
+            var next = on ? now | rule : now & ~rule;
+            if (next == s.Invert) return false; // same state again: no change, no re-evaluation
+            s.Invert = next;
+            s.MarkChanged();
+            return true;
+        }
+
+        public static bool IsInverted(IRuleSettings s, RuleInvert rule) => s != null && IsSingleRule(rule) && (s.Invert & rule) != 0;
+
+        private static bool IsSingleRule(RuleInvert r) =>
+            r == RuleInvert.Attribute || r == RuleInvert.RequiredTrait || r == RuleInvert.ForbiddenTrait || r == RuleInvert.Skill;
+
         /// <summary>"Rules override door default" checkbox. Returns true if it changed.</summary>
         public static bool SetOverrideDefault(IRuleSettings s, bool value)
         {
@@ -165,7 +189,8 @@ namespace DoorRulesCore
             if (target == null || source == null || ReferenceEquals(target, source)) return false;
             bool changed = target.MinAttribute != (source.MinAttribute ?? "") || target.MinValue != source.MinValue
                 || target.RequiredTrait != (source.RequiredTrait ?? "") || target.ForbiddenTrait != (source.ForbiddenTrait ?? "")
-                || target.RequiredSkill != (source.RequiredSkill ?? "") || target.OverrideDefault != source.OverrideDefault;
+                || target.RequiredSkill != (source.RequiredSkill ?? "") || target.OverrideDefault != source.OverrideDefault
+                || target.Invert != (source.Invert & RuleInvert.All);
             if (!changed) return false;
             target.MinAttribute = source.MinAttribute ?? "";
             target.MinValue = NumberInput.TryParseMinimum(NumberInput.Format(source.MinValue), out var v) ? v : 0f; // never copy NaN/huge
@@ -173,6 +198,7 @@ namespace DoorRulesCore
             target.ForbiddenTrait = source.ForbiddenTrait ?? "";
             target.RequiredSkill = source.RequiredSkill ?? "";
             target.OverrideDefault = source.OverrideDefault;
+            target.Invert = source.Invert & RuleInvert.All;
             target.MarkChanged();
             return true;
         }

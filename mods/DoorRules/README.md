@@ -3,6 +3,7 @@
 # Door Rules
 
 Rules per door: minimum attribute, required / forbidden trait, learned skill.
+Each rule has an **Invert** checkbox (e.g. Digging below the minimum, or without the trait).
 
 - Passing Duplicants: both ways. Others: the door's default access.
 - **Rules override door default** (checkbox): others are blocked.

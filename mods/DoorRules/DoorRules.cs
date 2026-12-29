@@ -40,6 +40,8 @@ public class DoorRules : KMonoBehaviour, IRuleSettings
     [Serialize] public bool CheckboxMigrated;
     // Checkbox "Rules override door default": failing Duplicants are blocked even if the default lets them pass.
     [Serialize] public bool OverrideDefault;
+    // "Invert" checkbox of each rule, DoorRulesCore.RuleInvert bits (0 = none, also for saves made before it existed).
+    [Serialize] public int InvertRules;
 
     public const int FollowRules = OverrideMode.FollowRules, AlwaysAllow = OverrideMode.AlwaysAllow, AlwaysBlock = OverrideMode.AlwaysBlock;
 
@@ -59,6 +61,7 @@ public class DoorRules : KMonoBehaviour, IRuleSettings
     string IRuleSettings.ForbiddenTrait { get => ForbiddenTrait; set => ForbiddenTrait = value ?? ""; }
     string IRuleSettings.RequiredSkill { get => RequiredSkill; set => RequiredSkill = value ?? ""; }
     bool IRuleSettings.OverrideDefault { get => OverrideDefault; set => OverrideDefault = value; }
+    RuleInvert IRuleSettings.Invert { get => (RuleInvert)InvertRules & RuleInvert.All; set => InvertRules = (int)(value & RuleInvert.All); }
     public void MarkChanged() { NextEval = 0f; ChangeStamp++; }
 
     /// <summary>Bumped on every change; the window compares it to refresh a door changed elsewhere (Copy Settings).</summary>
@@ -132,7 +135,7 @@ public class DoorRules : KMonoBehaviour, IRuleSettings
         {
             if (access == null) return;
             // Rule types switched off in the Mods screen Options are not applied (values stay saved).
-            var rules = DoorRulesConfig.Categories.Filter(new RuleSet(MinAttribute, MinValue, RequiredTrait, ForbiddenTrait, RequiredSkill));
+            var rules = RulesForm.Rules(this, DoorRulesConfig.Categories);
             if (!rules.HasAnyRule) { ReleaseAll(); return; } // no rules: give back what the mod set, then idle
             var list = Components.LiveMinionIdentities.Items;
             for (int i = 0; i < list.Count; i++)

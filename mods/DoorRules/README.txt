@@ -15,6 +15,8 @@ Select a door. In the Door Rules window choose rules (None = not used):
 - Attribute + Min (permanent value; effects and equipment ignored)
 - Required trait, Forbidden trait
 - Skill
+Invert (checkbox on each rule): the rule passes the others instead,
+e.g. Digging below Min, or without the trait / skill.
 Passing Duplicants: both ways. Others: the door's default access.
 Rules override door default (checkbox): others are blocked.
 Duplicants set individually in Access Permissions are never changed.
